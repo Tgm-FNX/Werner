@@ -1,0 +1,1315 @@
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+
+local Library = {}
+Library.__index = Library
+
+local GlobalCorner = UDim.new(0, 14)
+local FullSize = UDim2.new(0, 580, 0, 340)
+local MiniSize = UDim2.new(0, 135, 0, 42)
+
+function Library:CreateWindow(config)
+    local Window = {}
+    Window.Tabs = {}
+    Window.FirstTab = nil
+    
+    local OldUI = CoreGui:FindFirstChild("Bobit_UI")
+    if OldUI then OldUI:Destroy() end
+
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "Bobit_UI"
+    ScreenGui.Parent = CoreGui
+    ScreenGui.ResetOnSpawn = false
+
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Name = "MainFrame"
+    MainFrame.Parent = ScreenGui
+    MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+    MainFrame.Position = UDim2.new(0.5, -290, 0.5, -170)
+    MainFrame.Size = FullSize
+    MainFrame.BorderSizePixel = 0
+    MainFrame.Active = true 
+    MainFrame.ClipsDescendants = true
+
+    Instance.new("UICorner", MainFrame).CornerRadius = GlobalCorner
+    local MainStroke = Instance.new("UIStroke")
+    MainStroke.Color = Color3.fromRGB(0, 80, 255)
+    MainStroke.Thickness = 1.5
+    MainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    MainStroke.Parent = MainFrame
+
+    local Topbar = Instance.new("Frame")
+    Topbar.Name = "Topbar"
+    Topbar.Parent = MainFrame
+    Topbar.BackgroundColor3 = Color3.fromRGB(22, 22, 26)
+    Topbar.Size = UDim2.new(1, 0, 0, 42)
+    Topbar.BorderSizePixel = 0
+    Instance.new("UICorner", Topbar).CornerRadius = GlobalCorner
+
+    local Title = Instance.new("TextLabel")
+    Title.Parent = Topbar
+    Title.Text = config.Title or "Bobit Free"
+    Title.TextColor3 = Color3.fromRGB(0, 120, 255)
+    Title.Font = Enum.Font.GothamBold
+    Title.TextSize = 15
+    Title.Size = UDim2.new(0, 120, 1, 0)
+    Title.Position = UDim2.new(0, 17, 0, 0)
+    Title.BackgroundTransparency = 1
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+    Title.ZIndex = 2
+
+    local Shimmer = Instance.new("UIGradient")
+    Shimmer.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 120, 255)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 80, 80)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 120, 255))
+    })
+    Shimmer.Parent = Title
+
+    task.spawn(function()
+        while ScreenGui.Parent do
+            local tween = TweenService:Create(Shimmer, TweenInfo.new(2, Enum.EasingStyle.Linear), {Offset = Vector2.new(1, 0)})
+            Shimmer.Offset = Vector2.new(-1, 0)
+            tween:Play()
+            tween.Completed:Wait()
+        end
+    end)
+
+local MinBtn = Instance.new("ImageButton")
+    MinBtn.Name = "MinBtn"
+    MinBtn.Parent = Topbar
+    MinBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+    MinBtn.Size = UDim2.new(0, 26, 0, 26)
+    MinBtn.Position = UDim2.new(1, -35, 0.5, -13)
+    MinBtn.ZIndex = 3
+    
+    MinBtn.Image = "rbxassetid://74409172057180" 
+    MinBtn.ScaleType = Enum.ScaleType.Fit
+    MinBtn.BackgroundTransparency = 0
+    
+    Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 8)
+
+    local dragToggle, dragStart, startPos, dragTouchObject
+    Topbar.InputBegan:Connect(function(input)
+        if (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+            dragToggle = true; dragStart = input.Position; startPos = MainFrame.Position; dragTouchObject = input
+            input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then dragToggle = false end end)
+        end
+    end)
+    UIS.InputChanged:Connect(function(input)
+        if dragToggle and input == dragTouchObject then
+            local delta = input.Position - dragStart
+            MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+
+    local SidebarWidth = 115
+    local Container = Instance.new("Frame")
+    Container.Parent = MainFrame
+    Container.Size = UDim2.new(1, -2, 1, -44)
+    Container.Position = UDim2.new(0, 1, 0, 43)
+    Container.BackgroundTransparency = 1
+    Container.ClipsDescendants = true
+
+    local Sidebar = Instance.new("Frame")
+    Sidebar.Name = "Sidebar"
+    Sidebar.Parent = Container
+    Sidebar.Size = UDim2.new(0, SidebarWidth, 1, 0)
+    Sidebar.BackgroundTransparency = 1
+
+    local SidebarLayout = Instance.new("UIListLayout")
+    SidebarLayout.Parent = Sidebar
+    SidebarLayout.Padding = UDim.new(0, 5)
+    SidebarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    SidebarLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+    local SidebarPadding = Instance.new("UIPadding")
+    SidebarPadding.Parent = Sidebar
+    SidebarPadding.PaddingTop = UDim.new(0, 10)
+
+    local Pages = Instance.new("Frame")
+    Pages.Name = "Pages"
+    Pages.Parent = Container
+    Pages.Size = UDim2.new(1, -SidebarWidth, 1, -2)
+    Pages.Position = UDim2.new(0, SidebarWidth, 0, 1)
+    Pages.BackgroundTransparency = 1
+    Pages.ClipsDescendants = true
+
+    local Sep = Instance.new("Frame")
+    Sep.Parent = Container
+    Sep.BackgroundColor3 = Color3.fromRGB(0, 80, 255)
+    Sep.BackgroundTransparency = 0.8
+    Sep.Position = UDim2.new(0, SidebarWidth, 0, 10)
+    Sep.Size = UDim2.new(0, 1, 1, -20)
+
+    local isMainOpen = true
+    MinBtn.MouseButton1Click:Connect(function()
+        isMainOpen = not isMainOpen
+        TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {
+            Size = isMainOpen and FullSize or MiniSize
+        }):Play()
+        Container.Visible = isMainOpen
+        TopOverlap.Visible = isMainOpen
+        
+        MinBtn.Image = "rbxassetid://74409172057180"
+    end)
+
+    Window.ScreenGui = ScreenGui
+    Window.MainFrame = MainFrame
+    Window.Sidebar = Sidebar
+    Window.Pages = Pages
+    
+    function Window:Tab(config)
+        local Tab = {}
+        local tabName = config.Title or "Tab"
+        local imageId = config.Icon or "rbxassetid://76499042599127"
+        
+        local TabBtn = Instance.new("TextButton")
+        TabBtn.Name = tabName.."_Tab"
+        TabBtn.Parent = Sidebar
+        TabBtn.Size = UDim2.new(0.9, 0, 0, 35)
+        TabBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+        TabBtn.Text = ""
+        TabBtn.AutoButtonColor = false
+        TabBtn.LayoutOrder = #Window.Tabs + 1
+        Instance.new("UICorner", TabBtn).CornerRadius = UDim.new(0, 6)
+
+        local TabIcon = Instance.new("ImageLabel")
+        TabIcon.Parent = TabBtn
+        TabIcon.Size = UDim2.new(0, 20, 0, 20)
+        TabIcon.Position = UDim2.new(0, 8, 0.5, -10)
+        TabIcon.BackgroundTransparency = 1
+        TabIcon.Image = imageId
+        TabIcon.ImageColor3 = Color3.fromRGB(150, 150, 150)
+
+        local TabText = Instance.new("TextLabel")
+        TabText.Parent = TabBtn
+        TabText.Text = tabName
+        TabText.Size = UDim2.new(1, -35, 1, 0)
+        TabText.Position = UDim2.new(0, 32, 0, 0)
+        TabText.TextColor3 = Color3.fromRGB(150, 150, 150)
+        TabText.Font = Enum.Font.GothamBold
+        TabText.TextSize = 11
+        TabText.BackgroundTransparency = 1
+        TabText.TextXAlignment = Enum.TextXAlignment.Left
+
+        local Page = Instance.new("Frame")
+        Page.Name = tabName.."_Page"
+        Page.Parent = Pages
+        Page.Size = UDim2.new(1, 0, 1, 0)
+        Page.BackgroundTransparency = 1
+        Page.BorderSizePixel = 0
+        Page.Visible = false
+
+        local LeftCol = Instance.new("ScrollingFrame")
+        LeftCol.Name = "Left"
+        LeftCol.Parent = Page
+        LeftCol.Size = UDim2.new(0.5, -12, 1, 0)
+        LeftCol.Position = UDim2.new(0, 6, 0, 0)
+        LeftCol.BackgroundTransparency = 1
+        LeftCol.BorderSizePixel = 0
+        LeftCol.ScrollBarThickness = 0
+        LeftCol.ScrollBarImageTransparency = 1
+        LeftCol.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        LeftCol.CanvasSize = UDim2.new(0, 0, 0, 0)
+        LeftCol.ClipsDescendants = false
+
+        local RightCol = Instance.new("ScrollingFrame")
+        RightCol.Name = "Right"
+        RightCol.Parent = Page
+        RightCol.Size = UDim2.new(0.5, -12, 1, 0)
+        RightCol.Position = UDim2.new(0.5, 6, 0, 0)
+        RightCol.BackgroundTransparency = 1
+        RightCol.BorderSizePixel = 0
+        RightCol.ScrollBarThickness = 0
+        RightCol.ScrollBarImageTransparency = 1
+        RightCol.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        RightCol.CanvasSize = UDim2.new(0, 0, 0, 0)
+        RightCol.ClipsDescendants = false
+
+        for _, col in pairs({LeftCol, RightCol}) do
+            local l = Instance.new("UIListLayout")
+            l.Parent = col
+            l.Padding = UDim.new(0, 12)
+            l.HorizontalAlignment = Enum.HorizontalAlignment.Center
+            local p = Instance.new("UIPadding")
+            p.Parent = col
+            p.PaddingTop = UDim.new(0, 15)
+        end
+
+        TabBtn.MouseButton1Click:Connect(function()
+            for _, v in pairs(Window.Tabs) do
+                v.Page.Visible = false
+                v.Btn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+                v.Text.TextColor3 = Color3.fromRGB(150, 150, 150)
+                v.Icon.ImageColor3 = Color3.fromRGB(150, 150, 150)
+            end
+            Page.Visible = true
+            TabBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+            TabText.TextColor3 = Color3.fromRGB(0, 80, 255)
+            TabIcon.ImageColor3 = Color3.fromRGB(0, 80, 255)
+        end)
+
+        Window.Tabs[#Window.Tabs + 1] = {
+            Btn = TabBtn,
+            Page = Page,
+            Text = TabText,
+            Icon = TabIcon,
+            Left = LeftCol,
+            Right = RightCol,
+            Count = 0,
+            Name = tabName
+        }
+        
+        if not Window.FirstTab then
+            Window.FirstTab = tabName
+            TabBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+            TabText.TextColor3 = Color3.fromRGB(0, 80, 255)
+            TabIcon.ImageColor3 = Color3.fromRGB(0, 80, 255)
+            Page.Visible = true
+        end
+        
+        Tab.Name = tabName
+        Tab.LeftCol = LeftCol
+        Tab.RightCol = RightCol
+        Tab.Count = 0
+        
+        function Tab:Select()
+            for _, v in pairs(Window.Tabs) do
+                v.Page.Visible = false
+                v.Btn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+                v.Text.TextColor3 = Color3.fromRGB(150, 150, 150)
+                v.Icon.ImageColor3 = Color3.fromRGB(150, 150, 150)
+            end
+            Page.Visible = true
+            TabBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+            TabText.TextColor3 = Color3.fromRGB(0, 80, 255)
+            TabIcon.ImageColor3 = Color3.fromRGB(0, 80, 255)
+        end
+        
+        function Tab:GetSide(section)
+            if section then
+                if section:lower() == "left" then
+                    return self.LeftCol
+                elseif section:lower() == "right" then
+                    return self.RightCol
+                end
+            end
+            return nil
+        end
+        
+        function Tab:Toggle(config)
+            local parent = self:GetSide(config.Section)
+            if not parent then return end
+            local hasSlider = config.Min and config.Max
+            local min = config.Min or 0
+            local max = config.Max or 100
+            local default = config.Default or min
+            
+            if hasSlider then
+                if default < min then default = min end
+                if default > max then default = max end
+            end
+            
+            local ToggleFrame = Instance.new("Frame")
+            ToggleFrame.Parent = parent
+            ToggleFrame.Size = UDim2.new(1, 0, 0, hasSlider and 85 or 58)
+            ToggleFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+            Instance.new("UICorner", ToggleFrame).CornerRadius = GlobalCorner
+            
+            local BoxStroke = Instance.new("UIStroke")
+            BoxStroke.Color = Color3.fromRGB(0, 80, 255)
+            BoxStroke.Thickness = 1.2
+            BoxStroke.Transparency = 0.6
+            BoxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            BoxStroke.Parent = ToggleFrame
+
+            local ToggleText = Instance.new("TextLabel")
+            ToggleText.Parent = ToggleFrame
+            ToggleText.Text = " "..(config.Title or "Toggle")
+            ToggleText.Size = UDim2.new(1, -10, 0, 25)
+            ToggleText.Position = UDim2.new(0, 10, 0, 10)
+            ToggleText.TextColor3 = Color3.fromRGB(0, 80, 255)
+            ToggleText.Font = Enum.Font.GothamBold
+            ToggleText.TextSize = 12
+            ToggleText.BackgroundTransparency = 1
+            ToggleText.TextXAlignment = Enum.TextXAlignment.Left
+
+            local DescText = Instance.new("TextLabel")
+            DescText.Parent = ToggleFrame
+            DescText.Text = " "..(config.Description or "")
+            DescText.Size = UDim2.new(1, -10, 0, 15)
+            DescText.Position = UDim2.new(0, 10, 0, 32)
+            DescText.TextColor3 = Color3.fromRGB(0, 80, 255)
+            DescText.Font = Enum.Font.Gotham
+            DescText.TextSize = 9
+            DescText.BackgroundTransparency = 1
+            DescText.TextXAlignment = Enum.TextXAlignment.Left
+
+            local Switch = Instance.new("Frame")
+            Switch.Parent = ToggleFrame
+            Switch.Size = UDim2.new(0, 34, 0, 18)
+            Switch.Position = UDim2.new(1, -46, 0, 21)
+            Switch.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+            Instance.new("UICorner", Switch).CornerRadius = UDim.new(1, 0)
+            
+            local Dot = Instance.new("Frame")
+            Dot.Parent = Switch
+            Dot.Size = UDim2.new(0, 14, 0, 14)
+            Dot.Position = UDim2.new(0, 2, 0.5, -7)
+            Dot.BackgroundColor3 = Color3.fromRGB(120, 120, 125)
+            Instance.new("UICorner", Dot).CornerRadius = UDim.new(1, 0)
+
+            local toggled = type(config.Default) == "boolean" and config.Default or false
+            local currentVal = default
+            
+            if toggled then
+                Dot.Position = UDim2.new(0, 18, 0.5, -7)
+                Dot.BackgroundColor3 = Color3.fromRGB(0, 80, 255)
+            end
+            
+            local Btn = Instance.new("TextButton")
+            Btn.Parent = ToggleFrame
+            Btn.Size = UDim2.new(1, 0, 0, 50)
+            Btn.BackgroundTransparency = 1
+            Btn.Text = ""
+            
+            Btn.MouseButton1Click:Connect(function()
+                toggled = not toggled
+                TweenService:Create(Dot, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {
+                    Position = toggled and UDim2.new(0, 18, 0.5, -7) or UDim2.new(0, 2, 0.5, -7),
+                    BackgroundColor3 = toggled and Color3.fromRGB(0, 80, 255) or Color3.fromRGB(120, 120, 125)
+                }):Play()
+                if config.Callback then
+                    config.Callback(toggled, currentVal)
+                end
+            end)
+
+            if hasSlider then
+                local initialPos = (currentVal - min) / (max - min)
+                
+                local SliderBar = Instance.new("Frame")
+                SliderBar.Parent = ToggleFrame
+                SliderBar.Size = UDim2.new(1, -20, 0, 4)
+                SliderBar.Position = UDim2.new(0, 10, 0, 68)
+                SliderBar.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+                Instance.new("UICorner", SliderBar).CornerRadius = UDim.new(1, 0)
+                
+                local Fill = Instance.new("Frame")
+                Fill.Parent = SliderBar
+                Fill.Size = UDim2.new(initialPos, 0, 1, 0)
+                Fill.BackgroundColor3 = Color3.fromRGB(0, 80, 255)
+                Instance.new("UICorner", Fill).CornerRadius = UDim.new(1, 0)
+                
+                local SliderDot = Instance.new("Frame")
+                SliderDot.Parent = SliderBar
+                SliderDot.Size = UDim2.new(0, 12, 0, 12)
+                SliderDot.Position = UDim2.new(initialPos, 0, 0.5, 0)
+                SliderDot.AnchorPoint = Vector2.new(0.5, 0.5)
+                SliderDot.BackgroundColor3 = Color3.fromRGB(0, 80, 255)
+                SliderDot.ZIndex = 11
+                Instance.new("UICorner", SliderDot).CornerRadius = UDim.new(1, 0)
+                
+                local ValLabel = Instance.new("TextLabel")
+                ValLabel.Parent = ToggleFrame
+                ValLabel.Text = tostring(currentVal)
+                ValLabel.Size = UDim2.new(0, 40, 0, 20)
+                ValLabel.Position = UDim2.new(1, -50, 0, 45)
+                ValLabel.TextColor3 = Color3.fromRGB(0, 80, 255)
+                ValLabel.Font = Enum.Font.GothamBold
+                ValLabel.TextSize = 10
+                ValLabel.BackgroundTransparency = 1
+                ValLabel.TextXAlignment = Enum.TextXAlignment.Right
+                
+                local drag = false
+                local function move(input)
+                    local pos = math.clamp((input.Position.X - SliderBar.AbsolutePosition.X) / SliderBar.AbsoluteSize.X, 0, 1)
+                    currentVal = math.floor(min + (max - min) * pos)
+                    ValLabel.Text = tostring(currentVal)
+                    TweenService:Create(Fill, TweenInfo.new(0.12, Enum.EasingStyle.Quart), {Size = UDim2.new(pos, 0, 1, 0)}):Play()
+                    TweenService:Create(SliderDot, TweenInfo.new(0.12, Enum.EasingStyle.Quart), {Position = UDim2.new(pos, 0, 0.5, 0)}):Play()
+                    if config.Callback and toggled then
+                        config.Callback(toggled, currentVal)
+                    end
+                end
+                
+                SliderBar.InputBegan:Connect(function(i)
+                    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+                        drag = true
+                        move(i)
+                    end
+                end)
+                
+                UIS.InputChanged:Connect(function(i)
+                    if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+                        move(i)
+                    end
+                end)
+                
+                UIS.InputEnded:Connect(function(i)
+                    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+                        drag = false
+                    end
+                end)
+            end
+            
+            return {
+                GetState = function() return toggled end,
+                GetValue = function() return currentVal end,
+                SetState = function(state)
+                    toggled = state
+                    TweenService:Create(Dot, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {
+                        Position = toggled and UDim2.new(0, 18, 0.5, -7) or UDim2.new(0, 2, 0.5, -7),
+                        BackgroundColor3 = toggled and Color3.fromRGB(0, 80, 255) or Color3.fromRGB(120, 120, 125)
+                    }):Play()
+                    if config.Callback then
+                        config.Callback(toggled, currentVal)
+                    end
+                end,
+                SetValue = function(value)
+                    currentVal = math.clamp(value, min, max)
+                    local pos = (currentVal - min) / (max - min)
+                    ValLabel.Text = tostring(currentVal)
+                    TweenService:Create(Fill, TweenInfo.new(0.12, Enum.EasingStyle.Quart), {Size = UDim2.new(pos, 0, 1, 0)}):Play()
+                    TweenService:Create(SliderDot, TweenInfo.new(0.12, Enum.EasingStyle.Quart), {Position = UDim2.new(pos, 0, 0.5, 0)}):Play()
+                    if config.Callback and toggled then
+                        config.Callback(toggled, currentVal)
+                    end
+                end
+            }
+        end
+        
+        function Tab:Dropdown(config)
+            local parent = self:GetSide(config.Section)
+            if not parent then return end
+            local options = config.Options or {"Option 1"}
+            
+            local DropFrame = Instance.new("Frame")
+            DropFrame.Parent = parent
+            DropFrame.Size = UDim2.new(1, 0, 0, 58)
+            DropFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+            DropFrame.ClipsDescendants = false
+            DropFrame.ZIndex = 5
+            Instance.new("UICorner", DropFrame).CornerRadius = GlobalCorner
+            
+            local BoxStroke = Instance.new("UIStroke")
+            BoxStroke.Color = Color3.fromRGB(0, 80, 255)
+            BoxStroke.Thickness = 1.2
+            BoxStroke.Transparency = 0.6
+            BoxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            BoxStroke.Parent = DropFrame
+
+            local TitleText = Instance.new("TextLabel")
+            TitleText.Parent = DropFrame
+            TitleText.Text = " "..(config.Title or "Dropdown")
+            TitleText.Size = UDim2.new(1, -10, 0, 25)
+            TitleText.Position = UDim2.new(0, 10, 0, 5)
+            TitleText.TextColor3 = Color3.fromRGB(0, 80, 255)
+            TitleText.Font = Enum.Font.GothamBold
+            TitleText.TextSize = 12
+            TitleText.BackgroundTransparency = 1
+            TitleText.TextXAlignment = Enum.TextXAlignment.Left
+            TitleText.ZIndex = 6
+
+            local Selected = Instance.new("Frame")
+            Selected.Parent = DropFrame
+            Selected.Size = UDim2.new(1, -20, 0, 18)
+            Selected.Position = UDim2.new(0, 10, 0, 30)
+            Selected.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+            Selected.ZIndex = 6
+            Instance.new("UICorner", Selected).CornerRadius = UDim.new(0, 6)
+            
+            local SelectedText = Instance.new("TextLabel")
+            SelectedText.Parent = Selected
+            SelectedText.Text = config.Default or options[1] or "Select"
+            SelectedText.Size = UDim2.new(1, -10, 1, 0)
+            SelectedText.Position = UDim2.new(0, 8, 0, 0)
+            SelectedText.TextColor3 = Color3.fromRGB(200, 200, 200)
+            SelectedText.Font = Enum.Font.GothamBold
+            SelectedText.TextSize = 10
+            SelectedText.BackgroundTransparency = 1
+            SelectedText.TextXAlignment = Enum.TextXAlignment.Left
+            SelectedText.ZIndex = 7
+            
+            local DropdownBtn = Instance.new("TextButton")
+            DropdownBtn.Parent = Selected
+            DropdownBtn.Size = UDim2.new(1, 0, 1, 0)
+            DropdownBtn.BackgroundTransparency = 1
+            DropdownBtn.Text = ""
+            DropdownBtn.ZIndex = 11
+
+            local OptionsHolder = Instance.new("Frame")
+            OptionsHolder.Parent = DropFrame
+            OptionsHolder.Size = UDim2.new(1, 0, 0, 0)
+            OptionsHolder.Position = UDim2.new(0, 0, 0, 60)
+            OptionsHolder.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+            OptionsHolder.Visible = false
+            OptionsHolder.ZIndex = 100
+            OptionsHolder.ClipsDescendants = true
+            Instance.new("UICorner", OptionsHolder).CornerRadius = UDim.new(0, 8)
+            
+            local HolderStroke = Instance.new("UIStroke")
+            HolderStroke.Color = Color3.fromRGB(0, 80, 255)
+            HolderStroke.Thickness = 1.2
+            HolderStroke.Parent = OptionsHolder
+
+            local OptionsScroll = Instance.new("ScrollingFrame")
+            OptionsScroll.Parent = OptionsHolder
+            OptionsScroll.Size = UDim2.new(1, -10, 1, -10)
+            OptionsScroll.Position = UDim2.new(0, 5, 0, 5)
+            OptionsScroll.BackgroundTransparency = 1
+            OptionsScroll.ScrollBarThickness = 0
+            OptionsScroll.ZIndex = 101
+            OptionsScroll.CanvasSize = UDim2.new(0, 0, 0, #options * 25)
+            Instance.new("UIListLayout", OptionsScroll).Padding = UDim.new(0, 3)
+
+            local isOpen = false
+            local selectedOption = config.Default or options[1]
+            
+            for i, option in ipairs(options) do
+                local OptionBtn = Instance.new("TextButton")
+                OptionBtn.Parent = OptionsScroll
+                OptionBtn.Size = UDim2.new(1, 0, 0, 22)
+                OptionBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+                OptionBtn.Text = "  "..option
+                OptionBtn.TextColor3 = Color3.fromRGB(0, 80, 255)
+                OptionBtn.Font = Enum.Font.GothamBold
+                OptionBtn.TextSize = 10
+                OptionBtn.TextXAlignment = Enum.TextXAlignment.Left
+                OptionBtn.ZIndex = 102
+                Instance.new("UICorner", OptionBtn).CornerRadius = UDim.new(0, 4)
+
+                OptionBtn.MouseButton1Click:Connect(function()
+                    selectedOption = option
+                    SelectedText.Text = option
+                    isOpen = false
+                    OptionsHolder.Visible = false
+                    TweenService:Create(OptionsHolder, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
+                    if config.Callback then
+                        config.Callback(option)
+                    end
+                end)
+            end
+
+            DropdownBtn.MouseButton1Click:Connect(function()
+                isOpen = not isOpen
+                OptionsHolder.Visible = isOpen
+                TweenService:Create(OptionsHolder, TweenInfo.new(0.2), {
+                    Size = isOpen and UDim2.new(1, 0, 0, math.min(110, #options * 25 + 10)) or UDim2.new(1, 0, 0, 0)
+                }):Play()
+            end)
+            
+            return {
+                GetValue = function() return selectedOption end,
+                SetValue = function(value)
+                    selectedOption = value
+                    SelectedText.Text = value
+                    if config.Callback then
+                        config.Callback(value)
+                    end
+                end
+            }
+        end
+        
+        function Tab:Checkbox(config)
+            local parent = self:GetSide(config.Section)
+            if not parent then return end
+            
+            local CheckFrame = Instance.new("Frame")
+            CheckFrame.Parent = parent
+            CheckFrame.Size = UDim2.new(1, 0, 0, 35)
+            CheckFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+            Instance.new("UICorner", CheckFrame).CornerRadius = GlobalCorner
+            
+            local BoxStroke = Instance.new("UIStroke")
+            BoxStroke.Color = Color3.fromRGB(0, 80, 255)
+            BoxStroke.Thickness = 1.2
+            BoxStroke.Transparency = 0.6
+            BoxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            BoxStroke.Parent = CheckFrame
+
+            local Label = Instance.new("TextLabel")
+            Label.Parent = CheckFrame
+            Label.Text = "  "..(config.Title or "Checkbox")
+            Label.Size = UDim2.new(1, -40, 1, 0)
+            Label.Position = UDim2.new(0, 10, 0, 0)
+            Label.TextColor3 = Color3.fromRGB(0, 80, 255)
+            Label.Font = Enum.Font.GothamBold
+            Label.TextSize = 11
+            Label.BackgroundTransparency = 1
+            Label.TextXAlignment = Enum.TextXAlignment.Left
+            
+            local Box = Instance.new("Frame")
+            Box.Parent = CheckFrame
+            Box.Size = UDim2.new(0, 18, 0, 18)
+            Box.Position = UDim2.new(1, -28, 0.5, -9)
+            Box.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+            Instance.new("UICorner", Box).CornerRadius = UDim.new(0, 4)
+            
+            local CheckStroke = Instance.new("UIStroke")
+            CheckStroke.Color = Color3.fromRGB(0, 80, 255)
+            CheckStroke.Thickness = 1
+            CheckStroke.Transparency = 0.6
+            CheckStroke.Parent = Box
+            
+            local Fill = Instance.new("Frame")
+            Fill.Parent = Box
+            Fill.Size = UDim2.new(0, 0, 0, 0)
+            Fill.Position = UDim2.new(0.5, 0, 0.5, 0)
+            Fill.AnchorPoint = Vector2.new(0.5, 0.5)
+            Fill.BackgroundColor3 = Color3.fromRGB(0, 80, 255)
+            Fill.ZIndex = 2
+            Instance.new("UICorner", Fill).CornerRadius = UDim.new(0, 2)
+            
+            local checked = config.Default or false
+            if checked then
+                Fill.Size = UDim2.new(0.7, 0, 0.7, 0)
+            end
+            
+            local Btn = Instance.new("TextButton")
+            Btn.Parent = CheckFrame
+            Btn.Size = UDim2.new(1, 0, 1, 0)
+            Btn.BackgroundTransparency = 1
+            Btn.Text = ""
+            Btn.ZIndex = 3
+            
+            Btn.MouseButton1Click:Connect(function()
+                checked = not checked
+                TweenService:Create(Fill, TweenInfo.new(0.12), {
+                    Size = checked and UDim2.new(0.7, 0, 0.7, 0) or UDim2.new(0, 0, 0, 0)
+                }):Play()
+                if config.Callback then
+                    config.Callback(checked)
+                end
+            end)
+            
+            return {
+                GetState = function() return checked end,
+                SetState = function(state)
+                    checked = state
+                    TweenService:Create(Fill, TweenInfo.new(0.12), {
+                        Size = checked and UDim2.new(0.7, 0, 0.7, 0) or UDim2.new(0, 0, 0, 0)
+                    }):Play()
+                end
+            }
+        end
+        
+        function Tab:TextBox(config)
+            local parent = self:GetSide(config.Section)
+            if not parent then return end
+
+            local isOpen = type(config.Default) == "boolean" and config.Default or false
+            local currentText = config.DefaultText or ""
+
+            local TBFrame = Instance.new("Frame")
+            TBFrame.Parent = parent
+            TBFrame.Size = UDim2.new(1, 0, 0, 85)
+            TBFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+            TBFrame.ClipsDescendants = false
+            Instance.new("UICorner", TBFrame).CornerRadius = GlobalCorner
+
+            local BoxStroke = Instance.new("UIStroke")
+            BoxStroke.Color = Color3.fromRGB(0, 80, 255)
+            BoxStroke.Thickness = 1.2
+            BoxStroke.Transparency = 0.6
+            BoxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            BoxStroke.Parent = TBFrame
+
+            local TitleText = Instance.new("TextLabel")
+            TitleText.Parent = TBFrame
+            TitleText.Text = " "..(config.Title or "TextBox")
+            TitleText.Size = UDim2.new(1, -50, 0, 25)
+            TitleText.Position = UDim2.new(0, 10, 0, 10)
+            TitleText.TextColor3 = Color3.fromRGB(0, 80, 255)
+            TitleText.Font = Enum.Font.GothamBold
+            TitleText.TextSize = 12
+            TitleText.BackgroundTransparency = 1
+            TitleText.TextXAlignment = Enum.TextXAlignment.Left
+
+            local DescText = Instance.new("TextLabel")
+            DescText.Parent = TBFrame
+            DescText.Text = " "..(config.Description or "")
+            DescText.Size = UDim2.new(1, -50, 0, 15)
+            DescText.Position = UDim2.new(0, 10, 0, 32)
+            DescText.TextColor3 = Color3.fromRGB(0, 80, 255)
+            DescText.Font = Enum.Font.Gotham
+            DescText.TextSize = 9
+            DescText.BackgroundTransparency = 1
+            DescText.TextXAlignment = Enum.TextXAlignment.Left
+
+            local InputWrapper = Instance.new("Frame")
+            InputWrapper.Parent = TBFrame
+            InputWrapper.Size = UDim2.new(1, -20, 0, 22)
+            InputWrapper.Position = UDim2.new(0, 10, 0, 58)
+            InputWrapper.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+            InputWrapper.ZIndex = 2
+            Instance.new("UICorner", InputWrapper).CornerRadius = UDim.new(0, 6)
+
+            local InputStroke = Instance.new("UIStroke")
+            InputStroke.Color = Color3.fromRGB(50, 50, 55)
+            InputStroke.Thickness = 1
+            InputStroke.Transparency = 0
+            InputStroke.Parent = InputWrapper
+
+            local InputBox = Instance.new("TextBox")
+            InputBox.Parent = InputWrapper
+            InputBox.Size = UDim2.new(1, 0, 1, 0)
+            InputBox.BackgroundTransparency = 1
+            InputBox.TextColor3 = Color3.fromRGB(0, 120, 255)
+            InputBox.PlaceholderText = config.Placeholder or "Type here..."
+            InputBox.PlaceholderColor3 = Color3.fromRGB(0, 80, 255)
+            InputBox.Text = currentText
+            InputBox.Font = Enum.Font.Gotham
+            InputBox.TextSize = 11
+            InputBox.TextXAlignment = Enum.TextXAlignment.Left
+            InputBox.ClearTextOnFocus = false
+            InputBox.ZIndex = 3
+            Instance.new("UICorner", InputBox).CornerRadius = UDim.new(0, 6)
+
+            local InputPad = Instance.new("UIPadding")
+            InputPad.Parent = InputBox
+            InputPad.PaddingLeft = UDim.new(0, 8)
+
+            InputBox.FocusLost:Connect(function(enterPressed)
+                currentText = InputBox.Text
+                if config.Callback then config.Callback(currentText, enterPressed) end
+            end)
+
+            return {
+                GetText = function() return currentText end,
+                SetText = function(text)
+                    currentText = text
+                    InputBox.Text = text
+                end,
+            }
+        end
+
+        function Tab:Group(config)
+            local parent = self:GetSide(config.Section)
+            if not parent then return end
+
+            local checkboxes = config.Checkboxes or {}
+            local textboxes = config.TextBoxes or {}
+            local dropdowns = config.Dropdowns or {}
+            if config.Dropdown ~= nil then
+                table.insert(dropdowns, 1, config.Dropdown)
+            end
+            local sliders = config.Sliders or {}
+            if config.Min and config.Max then
+                table.insert(sliders, 1, {
+                    Min = config.Min,
+                    Max = config.Max,
+                    Default = config.SliderDefault or config.Min,
+                    Description = config.SliderDescription or ""
+                })
+            end
+
+            local baseHeight = 58
+            for _, d in ipairs(dropdowns) do
+                baseHeight = baseHeight + 28
+                if d.Description and d.Description ~= "" then baseHeight = baseHeight + 14 end
+            end
+            for _, s in ipairs(sliders) do
+                baseHeight = baseHeight + 35
+                if s.Description and s.Description ~= "" then baseHeight = baseHeight + 6 end
+            end
+            if #checkboxes > 0 then baseHeight = baseHeight + (#checkboxes * 28) end
+            for _, tb in ipairs(textboxes) do
+                baseHeight = baseHeight + 32
+                if tb.Description and tb.Description ~= "" then baseHeight = baseHeight + 14 end
+            end
+
+            local GroupFrame = Instance.new("Frame")
+            GroupFrame.Parent = parent
+            GroupFrame.Size = UDim2.new(1, 0, 0, baseHeight)
+            GroupFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+            GroupFrame.ClipsDescendants = false
+            GroupFrame.ZIndex = 5
+            Instance.new("UICorner", GroupFrame).CornerRadius = GlobalCorner
+
+            local BoxStroke = Instance.new("UIStroke")
+            BoxStroke.Color = Color3.fromRGB(0, 80, 255)
+            BoxStroke.Thickness = 1.2
+            BoxStroke.Transparency = 0.6
+            BoxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            BoxStroke.Parent = GroupFrame
+
+            local TitleText = Instance.new("TextLabel")
+            TitleText.Parent = GroupFrame
+            TitleText.Text = " "..(config.Title or "Group")
+            TitleText.Size = UDim2.new(1, -50, 0, 25)
+            TitleText.Position = UDim2.new(0, 10, 0, 10)
+            TitleText.TextColor3 = Color3.fromRGB(0, 80, 255)
+            TitleText.Font = Enum.Font.GothamBold
+            TitleText.TextSize = 12
+            TitleText.BackgroundTransparency = 1
+            TitleText.TextXAlignment = Enum.TextXAlignment.Left
+            TitleText.ZIndex = 6
+
+            local DescText = Instance.new("TextLabel")
+            DescText.Parent = GroupFrame
+            DescText.Text = " "..(config.Description or "")
+            DescText.Size = UDim2.new(1, -50, 0, 15)
+            DescText.Position = UDim2.new(0, 10, 0, 32)
+            DescText.TextColor3 = Color3.fromRGB(0, 80, 255)
+            DescText.Font = Enum.Font.Gotham
+            DescText.TextSize = 9
+            DescText.BackgroundTransparency = 1
+            DescText.TextXAlignment = Enum.TextXAlignment.Left
+            DescText.ZIndex = 6
+
+            local Switch = Instance.new("Frame")
+            Switch.Parent = GroupFrame
+            Switch.Size = UDim2.new(0, 34, 0, 18)
+            Switch.Position = UDim2.new(1, -46, 0, 21)
+            Switch.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+            Switch.ZIndex = 6
+            Instance.new("UICorner", Switch).CornerRadius = UDim.new(1, 0)
+
+            local Dot = Instance.new("Frame")
+            Dot.Parent = Switch
+            Dot.Size = UDim2.new(0, 14, 0, 14)
+            Dot.Position = UDim2.new(0, 2, 0.5, -7)
+            Dot.BackgroundColor3 = Color3.fromRGB(120, 120, 125)
+            Dot.ZIndex = 7
+            Instance.new("UICorner", Dot).CornerRadius = UDim.new(1, 0)
+
+            local toggled = type(config.Default) == "boolean" and config.Default or false
+            local sliderValues = {}
+            local checkboxStates = {}
+            local dropdownValues = {}
+            for idx, d in ipairs(dropdowns) do
+                dropdownValues[idx] = d.Default or (d.Options and d.Options[1]) or ""
+            end
+            local selectedOption = dropdownValues[1]
+
+            if toggled then
+                Dot.Position = UDim2.new(0, 18, 0.5, -7)
+                Dot.BackgroundColor3 = Color3.fromRGB(0, 80, 255)
+            end
+
+            local MainBtn = Instance.new("TextButton")
+            MainBtn.Parent = GroupFrame
+            MainBtn.Size = UDim2.new(1, 0, 0, 50)
+            MainBtn.BackgroundTransparency = 1
+            MainBtn.Text = ""
+            MainBtn.ZIndex = 10
+
+            MainBtn.MouseButton1Click:Connect(function()
+                toggled = not toggled
+                TweenService:Create(Dot, TweenInfo.new(0.2), {
+                    Position = toggled and UDim2.new(0, 18, 0.5, -7) or UDim2.new(0, 2, 0.5, -7),
+                    BackgroundColor3 = toggled and Color3.fromRGB(0, 80, 255) or Color3.fromRGB(120, 120, 125)
+                }):Play()
+                if config.Callback then
+                    config.Callback(toggled, dropdownValues, sliderValues, checkboxStates)
+                end
+            end)
+
+            local currentYPos = 55
+
+            for didx, dropCfg in ipairs(dropdowns) do
+                local dropdownOptions = dropCfg.Options or {"Option 1"}
+                local dropdownDesc = dropCfg.Description or ""
+
+                if dropdownDesc ~= "" then
+                    local DropLabel = Instance.new("TextLabel")
+                    DropLabel.Parent = GroupFrame
+                    DropLabel.Text = dropdownDesc
+                    DropLabel.Size = UDim2.new(1, -20, 0, 12)
+                    DropLabel.Position = UDim2.new(0, 10, 0, currentYPos)
+                    DropLabel.TextColor3 = Color3.fromRGB(0, 80, 255)
+                    DropLabel.Font = Enum.Font.Gotham
+                    DropLabel.TextSize = 9
+                    DropLabel.BackgroundTransparency = 1
+                    DropLabel.TextXAlignment = Enum.TextXAlignment.Left
+                    DropLabel.ZIndex = 6
+                    currentYPos = currentYPos + 14
+                    baseHeight = baseHeight + 14
+                    GroupFrame.Size = UDim2.new(1, 0, 0, baseHeight)
+                end
+
+                local Selected = Instance.new("Frame")
+                Selected.Parent = GroupFrame
+                Selected.Size = UDim2.new(1, -20, 0, 18)
+                Selected.Position = UDim2.new(0, 10, 0, currentYPos)
+                Selected.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+                Selected.ZIndex = 6
+                Instance.new("UICorner", Selected).CornerRadius = UDim.new(0, 6)
+
+                local SelectedText = Instance.new("TextLabel")
+                SelectedText.Parent = Selected
+                SelectedText.Text = dropdownValues[didx]
+                SelectedText.Size = UDim2.new(1, -10, 1, 0)
+                SelectedText.Position = UDim2.new(0, 8, 0, 0)
+                SelectedText.TextColor3 = Color3.fromRGB(0, 80, 255)
+                SelectedText.Font = Enum.Font.GothamBold
+                SelectedText.TextSize = 10
+                SelectedText.BackgroundTransparency = 1
+                SelectedText.TextXAlignment = Enum.TextXAlignment.Left
+                SelectedText.ZIndex = 7
+
+                local DropdownBtn = Instance.new("TextButton")
+                DropdownBtn.Parent = Selected
+                DropdownBtn.Size = UDim2.new(1, 0, 1, 0)
+                DropdownBtn.BackgroundTransparency = 1
+                DropdownBtn.Text = ""
+                DropdownBtn.ZIndex = 11
+
+                local OptionsHolder = Instance.new("Frame")
+                OptionsHolder.Parent = GroupFrame
+                OptionsHolder.Size = UDim2.new(1, 0, 0, 0)
+                OptionsHolder.Position = UDim2.new(0, 0, 0, currentYPos + 20)
+                OptionsHolder.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+                OptionsHolder.Visible = false
+                OptionsHolder.ZIndex = 100
+                OptionsHolder.ClipsDescendants = true
+                Instance.new("UICorner", OptionsHolder).CornerRadius = UDim.new(0, 8)
+
+                local HolderStroke = Instance.new("UIStroke")
+                HolderStroke.Color = Color3.fromRGB(0, 80, 255)
+                HolderStroke.Thickness = 1.2
+                HolderStroke.Parent = OptionsHolder
+
+                local OptionsScroll = Instance.new("ScrollingFrame")
+                OptionsScroll.Parent = OptionsHolder
+                OptionsScroll.Size = UDim2.new(1, -10, 1, -10)
+                OptionsScroll.Position = UDim2.new(0, 5, 0, 5)
+                OptionsScroll.BackgroundTransparency = 1
+                OptionsScroll.ScrollBarThickness = 0
+                OptionsScroll.ZIndex = 101
+                OptionsScroll.CanvasSize = UDim2.new(0, 0, 0, #dropdownOptions * 25)
+                Instance.new("UIListLayout", OptionsScroll).Padding = UDim.new(0, 3)
+
+                local isOpen = false
+                local capturedDidx = didx
+                for i, option in ipairs(dropdownOptions) do
+                    local OptionBtn = Instance.new("TextButton")
+                    OptionBtn.Parent = OptionsScroll
+                    OptionBtn.Size = UDim2.new(1, 0, 0, 22)
+                    OptionBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+                    OptionBtn.Text = "  "..option
+                    OptionBtn.TextColor3 = Color3.fromRGB(0, 80, 255)
+                    OptionBtn.Font = Enum.Font.GothamBold
+                    OptionBtn.TextSize = 10
+                    OptionBtn.TextXAlignment = Enum.TextXAlignment.Left
+                    OptionBtn.ZIndex = 102
+                    Instance.new("UICorner", OptionBtn).CornerRadius = UDim.new(0, 4)
+                    OptionBtn.MouseButton1Click:Connect(function()
+                        dropdownValues[capturedDidx] = option
+                        selectedOption = dropdownValues[1]
+                        SelectedText.Text = option
+                        isOpen = false
+                        OptionsHolder.Visible = false
+                        TweenService:Create(OptionsHolder, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
+                        if config.Callback then
+                            config.Callback(toggled, dropdownValues, sliderValues, checkboxStates)
+                        end
+                    end)
+                end
+
+                DropdownBtn.MouseButton1Click:Connect(function()
+                    isOpen = not isOpen
+                    OptionsHolder.Visible = isOpen
+                    TweenService:Create(OptionsHolder, TweenInfo.new(0.2), {
+                        Size = isOpen and UDim2.new(1, 0, 0, math.min(110, #dropdownOptions * 25 + 10)) or UDim2.new(1, 0, 0, 0)
+                    }):Play()
+                end)
+
+                currentYPos = currentYPos + 28
+            end
+
+            for idx, sliderCfg in ipairs(sliders) do
+                local sMin = sliderCfg.Min or 0
+                local sMax = sliderCfg.Max or 100
+                local sDefault = sliderCfg.Default or sMin
+                sDefault = math.clamp(sDefault, sMin, sMax)
+                local sDesc = sliderCfg.Description or ""
+                local sVal = sDefault
+                sliderValues[idx] = sVal
+
+                if sDesc ~= "" then
+                    local SliderLabel = Instance.new("TextLabel")
+                    SliderLabel.Parent = GroupFrame
+                    SliderLabel.Text = sDesc
+                    SliderLabel.Size = UDim2.new(1, -20, 0, 12)
+                    SliderLabel.Position = UDim2.new(0, 10, 0, currentYPos + 2)
+                    SliderLabel.TextColor3 = Color3.fromRGB(0, 80, 255)
+                    SliderLabel.Font = Enum.Font.Gotham
+                    SliderLabel.TextSize = 9
+                    SliderLabel.BackgroundTransparency = 1
+                    SliderLabel.TextXAlignment = Enum.TextXAlignment.Left
+                    SliderLabel.ZIndex = 6
+                end
+
+                local initialPos = (sVal - sMin) / (sMax - sMin)
+
+                local SliderBar = Instance.new("Frame")
+                SliderBar.Parent = GroupFrame
+                SliderBar.Size = UDim2.new(1, -20, 0, 4)
+                SliderBar.Position = UDim2.new(0, 10, 0, currentYPos + (sDesc ~= "" and 18 or 13))
+                SliderBar.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+                SliderBar.ZIndex = 6
+                Instance.new("UICorner", SliderBar).CornerRadius = UDim.new(1, 0)
+
+                local Fill = Instance.new("Frame")
+                Fill.Parent = SliderBar
+                Fill.Size = UDim2.new(initialPos, 0, 1, 0)
+                Fill.BackgroundColor3 = Color3.fromRGB(0, 80, 255)
+                Fill.ZIndex = 6
+                Instance.new("UICorner", Fill).CornerRadius = UDim.new(1, 0)
+
+                local SliderDot = Instance.new("Frame")
+                SliderDot.Parent = SliderBar
+                SliderDot.Size = UDim2.new(0, 12, 0, 12)
+                SliderDot.Position = UDim2.new(initialPos, 0, 0.5, 0)
+                SliderDot.AnchorPoint = Vector2.new(0.5, 0.5)
+                SliderDot.BackgroundColor3 = Color3.fromRGB(0, 80, 255)
+                SliderDot.ZIndex = 11
+                Instance.new("UICorner", SliderDot).CornerRadius = UDim.new(1, 0)
+
+                local ValLabel = Instance.new("TextLabel")
+                ValLabel.Parent = GroupFrame
+                ValLabel.Text = tostring(sVal)
+                ValLabel.Size = UDim2.new(0, 40, 0, 20)
+                ValLabel.Position = UDim2.new(1, -50, 0, currentYPos + (sDesc ~= "" and -8 or -10))
+                ValLabel.TextColor3 = Color3.fromRGB(0, 80, 255)
+                ValLabel.Font = Enum.Font.GothamBold
+                ValLabel.TextSize = 10
+                ValLabel.BackgroundTransparency = 1
+                ValLabel.TextXAlignment = Enum.TextXAlignment.Right
+                ValLabel.ZIndex = 6
+
+                local drag = false
+                local capturedIdx = idx
+                local function move(input)
+                    local pos = math.clamp((input.Position.X - SliderBar.AbsolutePosition.X) / SliderBar.AbsoluteSize.X, 0, 1)
+                    sliderValues[capturedIdx] = math.floor(sMin + (sMax - sMin) * pos)
+                    ValLabel.Text = tostring(sliderValues[capturedIdx])
+                    TweenService:Create(Fill, TweenInfo.new(0.12, Enum.EasingStyle.Quart), {Size = UDim2.new(pos, 0, 1, 0)}):Play()
+                    TweenService:Create(SliderDot, TweenInfo.new(0.12, Enum.EasingStyle.Quart), {Position = UDim2.new(pos, 0, 0.5, 0)}):Play()
+                    if config.Callback and toggled then
+                        config.Callback(toggled, selectedOption, sliderValues, checkboxStates)
+                    end
+                end
+
+                SliderBar.InputBegan:Connect(function(i)
+                    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+                        drag = true
+                        move(i)
+                    end
+                end)
+                UIS.InputChanged:Connect(function(i)
+                    if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+                        move(i)
+                    end
+                end)
+                UIS.InputEnded:Connect(function(i)
+                    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+                        drag = false
+                    end
+                end)
+
+                currentYPos = currentYPos + (sDesc ~= "" and 41 or 35)
+            end
+            
+            if #checkboxes > 0 then
+                local checkboxDesc = config.CheckboxesDescription or ""
+                
+                if checkboxDesc ~= "" then
+                    local CheckboxLabel = Instance.new("TextLabel")
+                    CheckboxLabel.Parent = GroupFrame
+                    CheckboxLabel.Text = checkboxDesc
+                    CheckboxLabel.Size = UDim2.new(1, -20, 0, 12)
+                    CheckboxLabel.Position = UDim2.new(0, 10, 0, currentYPos)
+                    CheckboxLabel.TextColor3 = Color3.fromRGB(0, 80, 255)
+                    CheckboxLabel.Font = Enum.Font.Gotham
+                    CheckboxLabel.TextSize = 9
+                    CheckboxLabel.BackgroundTransparency = 1
+                    CheckboxLabel.TextXAlignment = Enum.TextXAlignment.Left
+                    CheckboxLabel.ZIndex = 6
+                    currentYPos = currentYPos + 14
+                    baseHeight = baseHeight + 14
+                    GroupFrame.Size = UDim2.new(1, 0, 0, baseHeight)
+                end
+                
+                local CheckContainer = Instance.new("Frame")
+                CheckContainer.Parent = GroupFrame
+                CheckContainer.Size = UDim2.new(1, -20, 0, #checkboxes * 28)
+                CheckContainer.Position = UDim2.new(0, 10, 0, currentYPos)
+                CheckContainer.BackgroundTransparency = 1
+                CheckContainer.ZIndex = 6
+                
+                local CL = Instance.new("UIListLayout")
+                CL.Parent = CheckContainer
+                CL.Padding = UDim.new(0, 4)
+
+                for _, name in ipairs(checkboxes) do
+                    checkboxStates[name] = false
+                    
+                    local CF = Instance.new("Frame")
+                    CF.Parent = CheckContainer
+                    CF.Size = UDim2.new(1, 0, 0, 24)
+                    CF.BackgroundTransparency = 1
+                    CF.ZIndex = 6
+                    
+                    local Label = Instance.new("TextLabel")
+                    Label.Parent = CF
+                    Label.Text = name
+                    Label.Size = UDim2.new(1, -30, 1, 0)
+                    Label.Position = UDim2.new(0, 5, 0, 0)
+                    Label.TextColor3 = Color3.fromRGB(0, 80, 255)
+                    Label.Font = Enum.Font.Gotham
+                    Label.TextSize = 10
+                    Label.BackgroundTransparency = 1
+                    Label.TextXAlignment = Enum.TextXAlignment.Left
+                    Label.ZIndex = 6
+                    
+                    local Box = Instance.new("Frame")
+                    Box.Parent = CF
+                    Box.Size = UDim2.new(0, 16, 0, 16)
+                    Box.Position = UDim2.new(1, -20, 0.5, -8)
+                    Box.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+                    Box.ZIndex = 6
+                    Instance.new("UICorner", Box).CornerRadius = UDim.new(0, 4)
+                    
+                    local BoxStroke = Instance.new("UIStroke")
+                    BoxStroke.Color = Color3.fromRGB(0, 80, 255)
+                    BoxStroke.Thickness = 1
+                    BoxStroke.Transparency = 0.6
+                    BoxStroke.Parent = Box
+                    
+                    local Fill = Instance.new("Frame")
+                    Fill.Parent = Box
+                    Fill.Size = UDim2.new(0, 0, 0, 0)
+                    Fill.Position = UDim2.new(0.5, 0, 0.5, 0)
+                    Fill.AnchorPoint = Vector2.new(0.5, 0.5)
+                    Fill.BackgroundColor3 = Color3.fromRGB(0, 80, 255)
+                    Fill.ZIndex = 7
+                    Instance.new("UICorner", Fill).CornerRadius = UDim.new(0, 2)
+                    
+                    local CbBtn = Instance.new("TextButton")
+                    CbBtn.Parent = CF
+                    CbBtn.Size = UDim2.new(1, 0, 1, 0)
+                    CbBtn.BackgroundTransparency = 1
+                    CbBtn.Text = ""
+                    CbBtn.ZIndex = 8
+                    
+                    CbBtn.MouseButton1Click:Connect(function()
+                        checkboxStates[name] = not checkboxStates[name]
+                        TweenService:Create(Fill, TweenInfo.new(0.12), {
+                            Size = checkboxStates[name] and UDim2.new(0.7, 0, 0.7, 0) or UDim2.new(0, 0, 0, 0)
+                        }):Play()
+                    end)
+                end
+                currentYPos = currentYPos + (#checkboxes * 28)
+            end
+
+            local textboxValues = {}
+            if #textboxes > 0 then
+                currentYPos = currentYPos + 8
+                for tidx, tbCfg in ipairs(textboxes) do
+                    local tbDesc = tbCfg.Description or ""
+                    local tbDefault = tbCfg.Default or ""
+                    textboxValues[tidx] = tbDefault
+
+                    if tbDesc ~= "" then
+                        local TBLabel = Instance.new("TextLabel")
+                        TBLabel.Parent = GroupFrame
+                        TBLabel.Text = tbDesc
+                        TBLabel.Size = UDim2.new(1, -20, 0, 12)
+                        TBLabel.Position = UDim2.new(0, 10, 0, currentYPos)
+                        TBLabel.TextColor3 = Color3.fromRGB(0, 80, 255)
+                        TBLabel.Font = Enum.Font.Gotham
+                        TBLabel.TextSize = 9
+                        TBLabel.BackgroundTransparency = 1
+                        TBLabel.TextXAlignment = Enum.TextXAlignment.Left
+                        TBLabel.ZIndex = 6
+                        currentYPos = currentYPos + 14
+                        baseHeight = baseHeight + 14
+                        GroupFrame.Size = UDim2.new(1, 0, 0, baseHeight)
+                    end
+
+                    local InputWrapper = Instance.new("Frame")
+                    InputWrapper.Parent = GroupFrame
+                    InputWrapper.Size = UDim2.new(1, -20, 0, 22)
+                    InputWrapper.Position = UDim2.new(0, 10, 0, currentYPos)
+                    InputWrapper.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+                    InputWrapper.ZIndex = 6
+                    Instance.new("UICorner", InputWrapper).CornerRadius = UDim.new(0, 6)
+
+                    local InputStroke = Instance.new("UIStroke")
+                    InputStroke.Color = Color3.fromRGB(50, 50, 55)
+                    InputStroke.Thickness = 1
+                    InputStroke.Transparency = 0
+                    InputStroke.Parent = InputWrapper
+
+                    local InputBox = Instance.new("TextBox")
+                    InputBox.Parent = InputWrapper
+                    InputBox.Size = UDim2.new(1, 0, 1, 0)
+                    InputBox.BackgroundTransparency = 1
+                    InputBox.TextColor3 = Color3.fromRGB(0, 120, 255)
+                    InputBox.PlaceholderText = tbCfg.Placeholder or "Type here..."
+                    InputBox.PlaceholderColor3 = Color3.fromRGB(0, 80, 255)
+                    InputBox.Text = tbDefault
+                    InputBox.Font = Enum.Font.Gotham
+                    InputBox.TextSize = 11
+                    InputBox.TextXAlignment = Enum.TextXAlignment.Left
+                    InputBox.ClearTextOnFocus = false
+                    InputBox.ZIndex = 7
+                    Instance.new("UICorner", InputBox).CornerRadius = UDim.new(0, 6)
+
+                    local InputPad = Instance.new("UIPadding")
+                    InputPad.Parent = InputBox
+                    InputPad.PaddingLeft = UDim.new(0, 8)
+
+                    local capturedTidx = tidx
+                    InputBox.FocusLost:Connect(function(enterPressed)
+                        textboxValues[capturedTidx] = InputBox.Text
+                        if tbCfg.Callback then
+                            tbCfg.Callback(InputBox.Text, enterPressed)
+                        end
+                    end)
+
+                    currentYPos = currentYPos + 30
+                end
+            end
+
+            return {
+                GetToggleState = function() return toggled end,
+                GetDropdownValues = function() return dropdownValues end,
+                GetDropdownValue = function(idx) return dropdownValues[idx or 1] end,
+                GetSliderValues = function() return sliderValues end,
+                GetSliderValue = function(idx) return sliderValues[idx or 1] end,
+                GetCheckboxStates = function() return checkboxStates end,
+                GetTextBoxValues = function() return textboxValues end,
+                GetTextBoxValue = function(idx) return textboxValues[idx or 1] end,
+                SetToggleState = function(state)
+                    toggled = state
+                    TweenService:Create(Dot, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {
+                        Position = toggled and UDim2.new(0, 18, 0.5, -7) or UDim2.new(0, 2, 0.5, -7),
+                        BackgroundColor3 = toggled and Color3.fromRGB(0, 80, 255) or Color3.fromRGB(120, 120, 125)
+                    }):Play()
+                    if config.Callback then
+                        config.Callback(toggled, dropdownValues, sliderValues, checkboxStates, textboxValues)
+                    end
+                end,
+                SetCheckboxState = function(name, state)
+                    if checkboxStates[name] ~= nil then
+                        checkboxStates[name] = state
+                        if config.Callback then
+                            config.Callback(toggled, dropdownValues, sliderValues, checkboxStates, textboxValues)
+                        end
+                    end
+                end
+            }
+        end
+        
+        return Tab
+    end
+    
+    return Window
+end
+
+return Library
